@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "catalog": "nyfed",
+  "worker": ["bin/vgi-nyfed-worker"],
+  "checks": [
+    {
+      "name": "exact_money",
+      "sql": "SELECT par_value::VARCHAR FROM nyfed.markets.soma_holdings('2026-12-02', asset_class := 'treasury') WHERE cusip='001234567'",
+      "rows": [["9007199254740993.00"]]
+    },
+    {
+      "name": "typed_dates",
+      "sql": "SELECT min(as_of_date)::VARCHAR, max(as_of_date)::VARCHAR FROM nyfed.markets.soma_dates",
+      "rows": [["2026-11-25", "2026-12-02"]]
+    },
+    {
+      "name": "registry",
+      "sql": "SELECT count(*) FROM nyfed.data.datasets",
+      "rows": [[10]]
+    },
+    {
+      "name": "multiple_batches",
+      "sql": "SELECT count(*), count(DISTINCT source_row), min(source_row), max(source_row) FROM nyfed.data.records('sce_core', 'f3b8b0646f5b65e6b6bd', 'Inflation expectations')",
+      "rows": [[5000, 5000, 2, 5001]]
+    },
+    {
+      "name": "lossless_source",
+      "sql": "SELECT record_json->>'c0001', record_json->>'c0002', record_json->>'c0004' FROM nyfed.data.records('sce_core', 'f3b8b0646f5b65e6b6bd', 'Inflation expectations', row_limit := 1)",
+      "rows": [["000000", "9007199254740993", "#N/A"]]
+    },
+    {
+      "name": "empty_sheet",
+      "sql": "SELECT count(*) FROM nyfed.data.records('sce_core', 'f3b8b0646f5b65e6b6bd', 'Empty', header_row := 0)",
+      "rows": [[0]]
+    },
+    {
+      "name": "provenance",
+      "sql": "SELECT count(DISTINCT source_sha256), bool_and(length(source_sha256)=64), min(retrieved_at)::VARCHAR FROM nyfed.data.records('sce_core', 'f3b8b0646f5b65e6b6bd', 'Inflation expectations')",
+      "rows": [[1, true, "2026-12-04 12:00:00"]]
+    }
+  ]
+}

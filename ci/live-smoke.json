@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "catalog": "nyfed",
+  "worker": [
+    "bin/vgi-nyfed-worker"
+  ],
+  "checks": [
+    {
+      "sql": "SELECT count(*) > 100 AND count(par_value) = count(*) AND sum(par_value) > 0 FROM nyfed.markets.soma_holdings('2026-12-02', asset_class := 'treasury')",
+      "rows": [
+        [
+          true
+        ]
+      ]
+    }
+  ]
+}

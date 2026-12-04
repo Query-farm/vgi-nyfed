@@ -1,0 +1,104 @@
+# name: test/sql/nyfed.test
+# description: Public market adapters against explicitly synthetic source fixtures.
+# group: [nyfed]
+
+require vgi
+require-env NYFED_WORKER
+
+statement ok
+LOAD json;
+
+statement ok
+ATTACH 'nyfed' (TYPE vgi, LOCATION '{NYFED_WORKER}');
+
+query T
+SELECT max(as_of_date)::VARCHAR FROM nyfed.markets.soma_dates;
+----
+2026-12-02
+
+query TTT
+SELECT cusip, par_value::VARCHAR, coupon_percent::VARCHAR FROM nyfed.markets.soma_holdings('2026-12-02', asset_class := 'treasury') ORDER BY cusip;
+----
+001234567	9007199254740993.00	NULL
+912797WE3	100.25	2.5
+
+query TTT
+SELECT cusip, current_face_value::VARCHAR, is_aggregated::VARCHAR FROM nyfed.markets.soma_holdings('2026-12-02', asset_class := 'agency');
+----
+3132DVGB5	61287520724.40	true
+
+query I
+SELECT count(*) FROM nyfed.markets.soma_holdings('2026-11-25', asset_class := 'treasury');
+----
+0
+
+query TTI
+SELECT min(as_of_date)::VARCHAR, min(retrieved_at)::VARCHAR, count(DISTINCT source_sha256) FROM nyfed.markets.soma_holdings('2026-12-02');
+----
+2026-12-02	2026-12-04 12:00:00	2
+
+query TT
+SELECT series_id, series_break FROM nyfed.markets.primary_dealer_series(series_break := 'SBN2024');
+----
+PDPOSGST-TOT	SBN2024
+
+query TTT
+SELECT series_break, start_date::VARCHAR, end_date::VARCHAR FROM nyfed.markets.primary_dealer_breaks;
+----
+SBN2024	2024-07-03	9999-12-31
+
+query TT
+SELECT observation_date::VARCHAR, value::VARCHAR FROM nyfed.markets.primary_dealer_data('PDPOSGST-TOT', 'SBN2024', start_date := '2026-11-25', end_date := '2026-12-02') ORDER BY observation_date;
+----
+2026-11-25	NULL
+2026-12-02	-456.0
+
+query TT
+SELECT operation_id, amount_accepted::VARCHAR FROM nyfed.markets.repo_operations('2026-11-01', '2026-11-30');
+----
+RP TEST	1000000.00
+
+statement error
+SELECT * FROM nyfed.markets.soma_holdings('2026-02-30');
+----
+<REGEX>:.*invalid calendar date.*
+
+statement error
+SELECT * FROM nyfed.markets.repo_operations('2026-11-30', '2026-11-01');
+----
+<REGEX>:.*start_date must be on or before end_date.*
+
+statement error
+SELECT * FROM nyfed.markets.primary_dealer_data('../bad', 'SBN2024');
+----
+<REGEX>:.*
+
+query I
+SELECT count(*) FROM nyfed.data.datasets;
+----
+10
+
+query III
+SELECT count(*), min(source_row), max(source_row) FROM nyfed.data.records('sce_core', 'f3b8b0646f5b65e6b6bd', 'Inflation expectations');
+----
+5000	2	5001
+
+query TTT
+SELECT record_json->>'c0001', record_json->>'c0002', record_json->>'c0004' FROM nyfed.data.records('sce_core', 'f3b8b0646f5b65e6b6bd', 'Inflation expectations', row_limit := 1);
+----
+000000	9007199254740993	#N/A
+
+query I
+SELECT count(*) FROM nyfed.data.records('sce_core', 'f3b8b0646f5b65e6b6bd', 'Empty', header_row := 0);
+----
+0
+
+query II
+SELECT min(source_row), max(source_row) FROM nyfed.data.records('sce_core', 'f3b8b0646f5b65e6b6bd', 'Inflation expectations', row_offset := 2047, row_limit := 2);
+----
+2049	2050
+
+statement error
+SELECT * FROM nyfed.data.files('nonexistent');
+----
+<REGEX>:.*Unknown dataset_id.*

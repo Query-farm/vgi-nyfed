@@ -1,0 +1,5 @@
+{
+  "url": "https://markets.newyorkfed.org/api/soma/asofdates/list.json",
+  "retrievedAt": "2026-12-04T12:00:00.000Z",
+  "kind": "synthetic fixture; not published economic observations"
+}

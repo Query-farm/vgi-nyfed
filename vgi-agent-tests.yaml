@@ -1,16 +1,25 @@
-# Private graders for the public vgi.agent_test_tasks in the worker's catalog metadata.
-# `vgi-lint lint --ai` runs an agent on each prompt and grades it with check_sql.
-# See https://github.com/Query-farm/vgi-lint-check (VGI920).
 tasks:
-  - name: formal_greeting
-    reference_sql: SELECT starter.main.greet('Grace', 'formal') AS greeting
-  - name: sum_of_squares
-    reference_sql: SELECT sum(squared) AS total FROM starter.main.sequence_table(10)
-  - name: stepped_sequence
-    reference_sql: SELECT n FROM starter.main.sequence_table(4, step := 5) ORDER BY n
-  # Reads the public demo API (https://vgi-starter-api.query-farm.services/v1).
-  - name: items_per_category
-    check_sql: >-
-      SELECT count(*) = 3 AND sum(items) = 25
-      FROM (SELECT category, count(*) AS items
-            FROM starter.main.fetch_items('https://vgi-starter-api.query-farm.services/v1') GROUP BY category)
+  - name: treasury_holdings
+    reference_sql: SELECT security_type, sum(par_value) AS par_value FROM nyfed.markets.soma_holdings('2026-12-02', asset_class := 'treasury') GROUP BY security_type ORDER BY security_type
+  - name: dealer_regimes
+    reference_sql: SELECT * FROM nyfed.markets.primary_dealer_breaks ORDER BY start_date
+  - name: repo_funding
+    reference_sql: SELECT operation_type, sum(amount_accepted) AS accepted FROM nyfed.markets.repo_operations('2026-11-01', '2026-11-30') GROUP BY operation_type ORDER BY operation_type
+  - name: holdings_dates
+    reference_sql: "SELECT as_of_date FROM nyfed.markets.soma_dates ORDER BY as_of_date"
+  - name: dealer_series
+    reference_sql: "SELECT series_id, description FROM nyfed.markets.primary_dealer_series(series_break := 'SBN2024') ORDER BY series_id"
+  - name: dealer_positions
+    reference_sql: "SELECT observation_date, value FROM nyfed.markets.primary_dealer_data('PDPOSGST-TOT', 'SBN2024', start_date := '2026-11-01', end_date := '2026-11-30') ORDER BY observation_date"
+  - name: public_datasets
+    reference_sql: "SELECT dataset_id, fred_coverage FROM nyfed.data.datasets ORDER BY dataset_id"
+  - name: public_files
+    reference_sql: "SELECT file_id, title FROM nyfed.data.files('sce_core') ORDER BY file_id"
+  - name: survey_sheets
+    reference_sql: "SELECT sheet_name, row_count FROM nyfed.data.sheets('sce_core', 'f3b8b0646f5b65e6b6bd') ORDER BY sheet_name"
+  - name: survey_columns
+    reference_sql: "SELECT column_key, source_label FROM nyfed.data.columns('sce_core', 'f3b8b0646f5b65e6b6bd', 'Inflation expectations') ORDER BY column_number"
+  - name: survey_records
+    reference_sql: "SELECT source_row, record_json FROM nyfed.data.records('sce_core', 'f3b8b0646f5b65e6b6bd', 'Inflation expectations', row_limit := 5) ORDER BY source_row"
+  - name: survey_cells
+    reference_sql: "SELECT source_row, column_number, display_text FROM nyfed.data.cells('sce_core', 'f3b8b0646f5b65e6b6bd', 'Inflation expectations', header_row := 0, row_limit := 5) ORDER BY source_row, column_number"
